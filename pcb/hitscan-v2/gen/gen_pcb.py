@@ -131,6 +131,98 @@ for c in design.COMPONENTS:
 
 # antenna keepout: provided by the module footprint's built-in keepout zone
 
+# ---------------------------------------------------- pre-routed tracks ----
+# Freerouting cannot resolve the interleaved USB-C D+/D- pad cluster
+# (row order: A5/CC1, B7/DM, A6/DP, A7/DM, B6/DP, B5/CC2) or a few tight
+# escapes, so those are laid down here before autorouting.
+def track(net, x1, y1, x2, y2, width=0.25, layer=pcbnew.F_Cu):
+    t = pcbnew.PCB_TRACK(board)
+    t.SetStart(pt(x1, y1)); t.SetEnd(pt(x2, y2))
+    t.SetWidth(mm(width)); t.SetLayer(layer)
+    t.SetNet(nets[net])
+    board.Add(t)
+
+
+def via(net, x, y, size=0.6, drill=0.3):
+    v = pcbnew.PCB_VIA(board)
+    v.SetPosition(pt(x, y))
+    v.SetWidth(mm(size), pcbnew.PADSTACK_ALL_LAYERS) if hasattr(pcbnew, "PADSTACK_ALL_LAYERS") else v.SetWidth(mm(size))
+    v.SetDrill(mm(drill))
+    v.SetViaType(pcbnew.VIATYPE_THROUGH)
+    v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+    v.SetNet(nets[net])
+    board.Add(v)
+
+
+# USB-C escape plan (pad row at x=7.7, 0.5 mm pitch, order top->bottom:
+# GND 22.75 | VBUS 23.55 | B8 nc | CC1 24.75 | DM 25.25 | DP 25.75 | DM 26.25
+# | DP 26.75 | A8 nc | CC2 27.75 | VBUS 28.45 | GND 29.25).
+# DM: B7 straight out; A7 T-joins it with a short vertical.
+track("USB_DM", 7.7, 25.25, 10.4, 25.25)
+track("USB_DM", 7.7, 26.25, 9.55, 26.25)
+track("USB_DM", 9.55, 26.25, 9.55, 25.25)
+track("USB_DM", 10.4, 25.25, 14.55, 21.6)
+track("USB_DM", 14.55, 21.6, 14.55, 21.14)
+# DP: A6+B6 escape left behind the row, tie on B.Cu, then run under the
+# shield-pad corridor to a via at U4 pin 4.
+track("USB_DP", 7.7, 25.75, 6.4, 25.75)
+track("USB_DP", 6.4, 25.75, 5.8, 25.75)
+via("USB_DP", 5.8, 25.75)
+track("USB_DP", 7.7, 26.75, 6.4, 26.75)
+track("USB_DP", 6.4, 26.75, 5.8, 26.75)
+via("USB_DP", 5.8, 26.75)
+track("USB_DP", 5.8, 25.75, 5.8, 26.75, layer=pcbnew.B_Cu)
+track("USB_DP", 5.8, 25.75, 4.6, 23.5, layer=pcbnew.B_Cu)
+track("USB_DP", 4.6, 23.5, 4.6, 20.3, layer=pcbnew.B_Cu)
+track("USB_DP", 4.6, 20.3, 9.0, 18.6, layer=pcbnew.B_Cu)
+track("USB_DP", 9.0, 18.6, 12.5, 18.2, layer=pcbnew.B_Cu)
+track("USB_DP", 12.5, 18.2, 16.45, 17.8, layer=pcbnew.B_Cu)
+via("USB_DP", 16.45, 17.8)
+track("USB_DP", 16.45, 17.8, 16.45, 18.86)
+# CC1 dives to B.Cu past the DM line, resurfaces at R1
+track("CC1", 7.7, 24.75, 9.4, 24.75)
+track("CC1", 9.4, 24.75, 10.05, 24.45)
+via("CC1", 10.05, 24.45)
+track("CC1", 10.05, 24.45, 11.5, 21.9, layer=pcbnew.B_Cu)
+via("CC1", 11.5, 21.9)
+track("CC1", 11.5, 21.9, 11.5, 20.82)
+# CC2 dives under the bottom VBUS escape, resurfaces at R2
+track("CC2", 7.7, 27.75, 9.0, 27.75)
+via("CC2", 9.0, 27.75)
+track("CC2", 9.0, 27.75, 12.6, 30.2, layer=pcbnew.B_Cu)
+via("CC2", 12.6, 30.2)
+track("CC2", 12.6, 30.2, 11.5, 30.82)
+# VBUS: top pair feeds U4 pin 5 through the C21/R1 corridor and the lane
+# between the U4 pad rows; bottom pair feeds F1 pin 1.
+track("VBUS", 7.7, 23.55, 10.7, 23.55)
+track("VBUS", 10.7, 23.55, 10.7, 18.26)
+track("VBUS", 10.7, 18.26, 13.9, 18.26)
+track("VBUS", 13.9, 18.26, 13.9, 20.0)
+track("VBUS", 13.9, 20.0, 15.5, 20.0)
+track("VBUS", 15.5, 20.0, 15.5, 19.0)
+track("VBUS", 7.7, 28.45, 9.6, 28.45)
+track("VBUS", 9.6, 28.45, 9.6, 31.5)
+track("VBUS", 9.6, 31.5, 9.2, 32.4)
+track("VBUS", 9.2, 32.4, 9.2, 33.0)
+# EN pull-up (R3) 3V3 pin over to IO0 pull-up (R4) 3V3 pin
+track("+3V3", 35.5, 21.82, 38.85, 21.82, 0.3)
+track("+3V3", 38.85, 21.82, 38.85, 29.32, 0.3)
+track("+3V3", 38.85, 29.32, 40.0, 29.32, 0.3)
+# C9 (D1 bypass cap) 5V feed from D1 VDD pad, dodging the LED pads
+track("+5V", 63.68, 14.3, 62.9, 13.3)
+track("+5V", 62.9, 13.3, 59.7, 12.95)
+track("+5V", 59.7, 12.95, 59.7, 8.85)
+track("+5V", 59.7, 8.85, 59.25, 8.85)
+# GND hookups freerouting/zones cannot reach cleanly
+track("GND", 65.32, 14.3, 68.4, 14.3, 0.3)   # C9.2 to module GND pin 1
+track("GND", 68.4, 14.3, 68.4, 16.25, 0.3)
+track("GND", 68.4, 16.25, 67.76, 16.25, 0.3)
+track("GND", 61.32, 14.3, 62.2, 14.9, 0.3)  # C6.2 to a stitching via
+via("GND", 62.2, 14.9)
+track("GND", 25.95, 25.53, 25.95, 24.2, 0.3)  # U3 pin 1
+via("GND", 25.95, 24.2)
+
+
 # ------------------------------------------------------------ GND zones ----
 for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
     z = pcbnew.ZONE(board)
@@ -141,6 +233,11 @@ for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
     z.SetThermalReliefGap(mm(0.4))
     z.SetThermalReliefSpokeWidth(mm(0.5))
     z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
+    try:
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_AREA)
+        z.SetMinIslandArea(int(10e12))  # 10 mm^2 in nm^2
+    except AttributeError:
+        pass
     ol = z.Outline()
     ol.NewOutline()
     for xx, yy in [(-1, -1), (W + 1, -1), (W + 1, H + 1), (-1, H + 1)]:
