@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "hitscan-v2b")(type "KiCad")(uri "${KIPRJMOD}/hitscan-v2b.pretty")(options "")(descr "Hitscan v2b local footprints"))
+)

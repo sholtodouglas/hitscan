@@ -9,6 +9,12 @@ This document is the source of truth. The KiCad project, Gerbers, BOM and
 CPL under `pcb/hitscan-v2/` are generated from it — if they disagree, this
 file wins and the files get regenerated.
 
+Sibling design: **`pcb/hitscan-v2b/`** (spec: `pcb/hitscan-v2b/SPEC.md`) is
+the carrier-board variant — the owner's existing 38-pin ESP32 dev board
+plugs into two socket strips, and everything the dev board already provides
+(USB, USB-serial, LDO, auto-reset) is deleted. v2a (this file) stays the
+integrated-module fleet option.
+
 Supersedes the v1 through-hole carrier design (deleted; see git history at
 `28b8cec`). v1 assumed a socketed 30-pin dev board and hand assembly.
 

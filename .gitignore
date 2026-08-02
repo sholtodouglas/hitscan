@@ -1,3 +1,7 @@
 .pio/
 .vscode/
 .DS_Store
+__pycache__/
+pcb/*/logs/
+box/*.stl
+box/*.3mf
