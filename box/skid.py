@@ -44,8 +44,11 @@ for sx in (-1, 1):
         p = creation.cylinder(radius=POST_OD/2, height=POST_H, sections=SEG)
         p.apply_translation([sx*hx, sy*hy, PLATE_T + POST_H/2])
         posts.append(p)
-        pilot = creation.cylinder(radius=POST_PILOT/2, height=POST_H+0.4, sections=24)
-        pilot.apply_translation([sx*hx, sy*hy, PLATE_T + POST_H/2 + 0.2])
+        # pilot runs the full post plus 1.2 mm blind into the plate: an M3x8
+        # through a 1.6 mm PCB needs ~6.4 mm of engagement, so 7.2 mm of hole.
+        pd = POST_H + 1.2
+        pilot = creation.cylinder(radius=POST_PILOT/2, height=pd + 0.2, sections=24)
+        pilot.apply_translation([sx*hx, sy*hy, PLATE_T + POST_H + 0.2 - (pd + 0.2)/2])
         cuts.append(pilot)
 
 lips = []
