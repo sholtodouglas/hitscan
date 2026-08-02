@@ -52,7 +52,18 @@ constexpr int   debounceMs    = DEBOUNCE_MS;
 constexpr int   numLeds       = NUM_LEDS;
 
 // ---------- pins ----------
-constexpr int   SENSOR_PIN    = 32;
+#ifndef SENSOR_PIN
+#define SENSOR_PIN 32
+#endif
+#ifndef SENSOR_PIN2
+#define SENSOR_PIN2 -1     // second analog pad channel (v2 PCB: 33). -1 = single channel
+#endif
+#ifndef BUZZER_PASSIVE
+#define BUZZER_PASSIVE 0   // 1 = passive transducer driven by tone() (v2 PCB), 0 = active DC buzzer
+#endif
+#ifndef BUZZER_FREQ
+#define BUZZER_FREQ 2700   // MLT-8530 resonant ~2.7 kHz
+#endif
 constexpr int   LED_PIN       = 5;
 constexpr int   BUZZER_PIN    = 18;
 constexpr int   RESET_PIN     = 19;
@@ -104,9 +115,14 @@ void flash(CRGB c, int ms) {
 }
 
 void beep(int ms) {
+#if BUZZER_PASSIVE
+  tone(BUZZER_PIN, BUZZER_FREQ, ms);
+  delay(ms);
+#else
   digitalWrite(BUZZER_PIN, HIGH);
   delay(ms);
   digitalWrite(BUZZER_PIN, LOW);
+#endif
 }
 
 void resetGame() {
@@ -170,7 +186,12 @@ int rawSensor() {
   }
   return 0;
 #else
-  return analogRead(SENSOR_PIN);
+  int v = analogRead(SENSOR_PIN);
+#if SENSOR_PIN2 >= 0
+  int v2 = analogRead(SENSOR_PIN2);   // second pad channel — hit = max of both
+  if (v2 > v) v = v2;
+#endif
+  return v;
 #endif
 }
 
@@ -194,7 +215,9 @@ void setup() {
   analogReadResolution(12);
   pinMode(RESET_PIN, INPUT_PULLUP);
   pinMode(ONBOARD_LED, OUTPUT);
+#if !BUZZER_PASSIVE
   pinMode(BUZZER_PIN, OUTPUT);
+#endif
 #if SENSOR_MODE == MODE_BUTTON
   pinMode(SENSOR_PIN, INPUT_PULLUP);
 #elif SENSOR_MODE == MODE_NFC
