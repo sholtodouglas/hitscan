@@ -235,3 +235,19 @@ basic.
    spacing and GND at left pin 2 (not CMD). Both J5 rows are wired, so a
    1.0" board also fits; a board with a different pin MAP (not spacing)
    would need a spec change.
+
+## Post-build corrections (2026-07-30/31, owner session)
+
+- `fab/cpl.csv` regenerated with THT pad centroids for J1/J2/J6/J4/J5 and
+  the four resistor sockets (XRLIM1/2, XRS1/2): KiCad anchors these
+  footprints at pin 1 but JLCPCB places by part centre, so the raw KiCad
+  positions put every through-hole part off by half its body. The eight
+  WS2812Bs also carry a +180° rotation correction as seen in JLC's
+  placement preview.
+- `fab/bom.csv` part swaps for stock at order time: D9 → C2297 (generic
+  0603 indicator LED, was C72043) and J5 → C2977589 (2×20 female socket,
+  was C50982).
+- An order was placed with JLCPCB (2026-07-30) using these exact files,
+  with "Confirm Parts Placement" enabled.
+- JLC's DFM tool flagged via-to-pad proximity — this is the deliberate
+  via-in-pad on the LED cap grounds; advisory only, the real DRC is clean.

@@ -1,0 +1,64 @@
+<title>Hitscan v2b — the carrier board</title>
+<style>
+  :root{ --paper:#f6f5f0; --ink:#1c211f; --muted:#5f6a63; --rule:#d8d6cc; --accent:#2f6f5e; --mono: ui-monospace,"SF Mono",Menlo,Consolas,monospace; --ui:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; }
+  @media (prefers-color-scheme: dark){ :root{ --paper:#151816; --ink:#e6e9e3; --muted:#98a29a; --rule:#2c332f; --accent:#7fbfa9; } }
+  html,body{ background:var(--paper); color:var(--ink); font-family:var(--ui); margin:0; }
+  main{ max-width:920px; margin:0 auto; padding:40px 24px 80px; display:flex; flex-direction:column; gap:32px; }
+  h1{ margin:0; font-size:26px; font-weight:650; }
+  .lede{ margin:0; color:var(--muted); max-width:66ch; line-height:1.55; }
+  .render{ position:relative; border:1px solid var(--rule); }
+  .render img{ display:block; width:100%; height:auto; }
+  .pin{ position:absolute; transform:translate(-50%,-50%); width:24px; height:24px; border-radius:50%; background:var(--paper); color:var(--ink); font-family:var(--mono); font-size:11px; font-weight:700; display:grid; place-items:center; border:2px solid var(--ink); }
+  .pin.touch{ background:var(--accent); color:#fff; border-color:var(--accent); }
+  .legend{ display:grid; grid-template-columns:1fr 1fr; gap:24px 40px; }
+  @media (max-width:720px){ .legend{ grid-template-columns:1fr; } }
+  .legend ol{ margin:6px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:8px; }
+  .legend li{ display:grid; grid-template-columns:26px 1fr; gap:10px; font-size:14px; line-height:1.45; }
+  .n{ width:22px; height:22px; border-radius:50%; display:grid; place-items:center; font-family:var(--mono); font-size:10.5px; font-weight:700; border:2px solid var(--ink); }
+  .n.touch{ background:var(--accent); color:#fff; border-color:var(--accent); }
+</style>
+<main>
+<h1>The carrier board: your ESP32 plugs in, everything else is on-board</h1>
+<p class="lede">78 × 58 mm. Green pins are the things you touch; outlined pins are just parts that live there.</p>
+<figure>
+  <div class="render">
+    <img src="top.png" alt="Hitscan v2b top render" width="1568" height="1168">
+    <span class="pin touch" style="left:44%;top:31.5%">1</span>
+    <span class="pin touch" style="left:44%;top:61.5%">2</span>
+    <span class="pin touch" style="left:22.5%;top:68%">3</span>
+    <span class="pin touch" style="left:34.5%;top:68%">4</span>
+    <span class="pin touch" style="left:45.5%;top:68%">5</span>
+    <span class="pin touch" style="left:56.5%;top:68%">6</span>
+    <span class="pin touch" style="left:25.5%;top:78%">7</span>
+    <span class="pin touch" style="left:41.5%;top:78%">8</span>
+    <span class="pin touch" style="left:55%;top:78%">9</span>
+    <span class="pin touch" style="left:71%;top:78%">10</span>
+    <span class="pin touch" style="left:17.5%;top:20%">11</span>
+    <span class="pin" style="left:50%;top:20%">12</span>
+    <span class="pin" style="left:81%;top:59%">13</span>
+    <span class="pin" style="left:76%;top:46%">14</span>
+    <span class="pin" style="left:43%;top:38%">15</span>
+  </div>
+</figure>
+<section class="legend">
+  <ol>
+    <li><span class="n touch">1</span><span><b>J5 — upper socket strip.</b> Dev board's one row presses in here; second row lets a 1.0"-spaced board fit too; hole 20 is spare (NO PIN).</span></li>
+    <li><span class="n touch">2</span><span><b>J4 — lower socket strip.</b> USB THIS END printed underneath.</span></li>
+    <li><span class="n touch">3</span><span><b>Chest 22 Ω socket</b> — legs into the two barred holes.</span></li>
+    <li><span class="n touch">4</span><span><b>Chest 100 Ω socket.</b></span></li>
+    <li><span class="n touch">5</span><span><b>Back 22 Ω socket.</b></span></li>
+    <li><span class="n touch">6</span><span><b>Back 100 Ω socket.</b></span></li>
+    <li><span class="n touch">7</span><span><b>J1 CHEST</b> screw terminal.</span></li>
+    <li><span class="n touch">8</span><span><b>J2 BACK</b> screw terminal.</span></li>
+    <li><span class="n touch">9</span><span><b>RESET (game)</b> button.</span></li>
+    <li><span class="n touch">10</span><span><b>J6 EXT RST</b> spare terminal.</span></li>
+    <li><span class="n touch">11</span><span><b>Mounting holes ×4.</b></span></li>
+  </ol>
+  <ol>
+    <li><span class="n">12</span><span><b>HP bar — 8 WS2812B LEDs</b> facing the lid; D1 (full health) at right.</span></li>
+    <li><span class="n">13</span><span><b>Buzzer.</b></span></li>
+    <li><span class="n">14</span><span><b>Buzzer driver + resistors.</b></span></li>
+    <li><span class="n">15</span><span><b>LED level shifter</b> under the dev board.</span></li>
+  </ol>
+</section>
+</main>
