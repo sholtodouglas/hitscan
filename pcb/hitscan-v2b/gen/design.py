@@ -56,7 +56,8 @@ ANT_KEEPOUT = (56.3, 21.4, 76.5, 30.1)  # x1,y1,x2,y2
 # J5 (2x20, Odd/Even numbering): position k (1..20) = pins 2k-1 and 2k,
 # both columns of a position carry the same net (spec §1).
 _J5_POS_NETS = {10: "LED_DATA_3V3", 11: "BUZZ", 12: "RESET_BTN",
-                13: GND, 19: GND}
+                13: GND, 18: "KEEPALIVE",   # P23 -> power-bank keep-alive (rev B)
+                19: GND}
 _j5_pins = {}
 for _k in range(1, 21):
     _net = _J5_POS_NETS.get(_k, "NC")
@@ -78,7 +79,7 @@ COMPONENTS = [
          sch=(60, 60), pcb=(SOCK_X1, J4_Y, 90), pins=_j4_pins),
     dict(ref="J5", value="SOCKET 2x20", sym=("Connector_Generic", "Conn_02x20_Odd_Even"),
          fp="Connector_PinSocket_2.54mm:PinSocket_2x20_P2.54mm_Vertical",
-         lcsc="C50982", jlc="e",
+         lcsc="C2977589", jlc="e",   # ZHOURI 2.54-2*20 (rev A swap: C50982 stock 0)
          desc="female header 2x20 2.54mm (dev board right column; pos 20 NO PIN)",
          sch=(100, 60), pcb=(SOCK_X1, J5_OUTER_Y, 90), pins=_j5_pins),
 
@@ -180,9 +181,13 @@ COMPONENTS += [
     dict(ref="R13", value="22R", sym=("Device", "R"), fp="Resistor_SMD:R_0805_2012Metric",
          lcsc="C17561", jlc="b", desc="buzzer series",
          sch=(40, 340), pcb=(65.1, 32.0, 0), pins={"1": V33, "2": "BZ_HI"}),
+    # rev B: true 4-pad MLT-8530 land pattern (pads 1/2 = coil, 3/4 = mechanical
+    # tabs, no net). At rot 270 pads 1/2 land on the rev A pad centres
+    # (68.4, 32.4)/(68.4, 39.6) so the frozen BZ_HI/BZ_DRV routing is reused;
+    # x nudged +0.1 mm so the 0.25 mm courtyard clears D_FLY1's courtyard.
     dict(ref="BZ1", tall=True, value="MLT-8530", sym=("Device", "Buzzer"), fp="hitscan-v2b:Buzzer_MLT-8530",
-         lcsc="C94599", jlc="b", desc="passive magnetic transducer",
-         sch=(56, 340), pcb=(72.0, 36.0, 0), pins={"1": "BZ_HI", "2": "BZ_DRV"}),
+         lcsc="C94599", jlc="e", desc="passive magnetic transducer (4-pad SMD, 2 coil + 2 mechanical)",
+         sch=(56, 340), pcb=(72.1, 36.0, 270), pins={"1": "BZ_HI", "2": "BZ_DRV"}),
     dict(ref="D_FLY1", value="1N4148W", sym=("Device", "D"), fp="Diode_SMD:D_SOD-123",
          lcsc="C81598", jlc="b", desc="buzzer flyback",
          sch=(56, 356), pcb=(65.8, 36.0, 90), pins={"1": "BZ_HI", "2": "BZ_DRV"}),
@@ -193,6 +198,27 @@ COMPONENTS += [
     dict(ref="R12", value="470R", sym=("Device", "R"), fp="Resistor_SMD:R_0603_1608Metric",
          lcsc="C23179", jlc="b", desc="Q3 base",
          sch=(88, 348), pcb=(65.5, 42.5, 0), pins={"1": "BUZZ", "2": "Q3B"}),
+    # rev B: base pull-down so the buzzer cannot chirp while P18 floats at boot
+    dict(ref="R15", value="10k", sym=("Device", "R"), fp="Resistor_SMD:R_0603_1608Metric",
+         lcsc="C25804", jlc="b", desc="Q3 base pull-down (rev B)",
+         sch=(104, 356), pcb=(65.5, 44.6, 0), pins={"1": GND, "2": "Q3B"}),
+
+    # ---- Power-bank keep-alive load (rev B, SPEC 2.7) ----------------------
+    # P23 (J5 pos 18) -> R17 100R -> Q4 gate; R18 100k gate pull-down; Q4 drain
+    # -> R16 47R 2W 2512 -> 5V. ~106 mA pulses keep a 5000 mAh bank awake.
+    dict(ref="Q4", value="AO3400A", sym=("Transistor_FET", "Q_NMOS_GSD"), fp="Package_TO_SOT_SMD:SOT-23",
+         lcsc="C20917", jlc="b", desc="keep-alive load switch (N-MOSFET, rev B)",
+         sch=(232, 348), pcb=(75.0, 19.3, 270),
+         pins={"1": "KA_GATE", "2": GND, "3": "KA_DRAIN"}),
+    dict(ref="R16", value="47R 2W", sym=("Device", "R"), fp="Resistor_SMD:R_2512_6332Metric",
+         lcsc="C175430", jlc="e", desc="keep-alive load 47R 2512 2W (rev B)",
+         sch=(232, 320), pcb=(68.9, 19.2, 0), pins={"1": V5, "2": "KA_DRAIN"}),
+    dict(ref="R17", value="100R", sym=("Device", "R"), fp="Resistor_SMD:R_0603_1608Metric",
+         lcsc="C22775", jlc="b", desc="keep-alive gate series (rev B)",
+         sch=(212, 348), pcb=(75.5, 11.6, 0), pins={"1": "KA_GATE", "2": "KEEPALIVE"}),
+    dict(ref="R18", value="100k", sym=("Device", "R"), fp="Resistor_SMD:R_0603_1608Metric",
+         lcsc="C25803", jlc="b", desc="keep-alive gate pull-down, hard-off at boot (rev B)",
+         sch=(222, 362), pcb=(75.0, 14.4, 270), pins={"1": "KA_GATE", "2": GND}),
 
     # ---- Reset (game) ------------------------------------------------------
     dict(ref="R5", value="10k", sym=("Device", "R"), fp="Resistor_SMD:R_0603_1608Metric",
@@ -207,8 +233,11 @@ COMPONENTS += [
          sch=(292, 150), pcb=(58.0, 50.5, 0), pins={"1": "RESET_BTN", "2": GND}),
 
     # ---- Power indicator ---------------------------------------------------
+    # rev B: C72043 (basic) is down to 1 pc; rev A was ordered with C2297, which
+    # turned out to be an 0805 part (KT-0805G) on this 0603 footprint. C12624
+    # (Hubei KENTO KT-0603G) is a true 0603, cathode = pad 1 like KiCad's.
     dict(ref="D9", tall=True, value="LED green", sym=("Device", "LED"), fp="LED_SMD:LED_0603_1608Metric",
-         lcsc="C72043", jlc="b", desc="power LED (3V3 = dev board seated)",
+         lcsc="C12624", jlc="e", desc="power LED (3V3 = dev board seated)",
          sch=(145, 44), pcb=(49.8, 48.0, 0), pins={"2": V33, "1": "D9K"}),
     dict(ref="R8", value="1k", sym=("Device", "R"), fp="Resistor_SMD:R_0603_1608Metric",
          lcsc="C21190", jlc="b", desc="power LED series",

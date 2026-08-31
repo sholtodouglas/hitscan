@@ -137,6 +137,9 @@ REF_TWEAKS = {  # ref -> (x, y, size)
     "XRLIM1": (8.2, 44.75, 0.45), "XRS1": (19.7, 44.75, 0.45),
     "XRLIM2": (31.2, 44.75, 0.45), "XRS2": (42.7, 44.75, 0.45),
     "D9": (48.5, 49.5, 0.45), "R8": (54.2, 49.5, 0.45),
+    # rev B parts
+    "R15": (63.3, 44.6, 0.5), "R16": (68.9, 16.7, 0.5), "Q4": (75.0, 22.1, 0.5),
+    "R17": (73.3, 11.3, 0.5), "R18": (73.6, 13.7, 0.5),
 }
 HIDE_REFS = {c["ref"] for c in design.COMPONENTS
              if c.get("led_cap") and "0603" in c["fp"]}
@@ -247,7 +250,7 @@ def silk_line(x1, y1, x2, y2, w=0.15, layer=pcbnew.F_SilkS):
     board.Add(s)
 
 
-silk("HITSCAN v2b", 39, 56.2, 1.0)
+silk("HITSCAN v2b  rev B  2026-08", 39, 56.2, 1.0)
 
 # dev-board printed outline + orientation labels (visible when unpopulated)
 silk_line(4, 11.3, 58.5, 11.3, 0.2)
@@ -289,8 +292,51 @@ for cx, lbl in [(10.0, "22R LIMIT"), (21.51, "100R SENSE"),
     silk_line(cx - 3.81, 41.35, cx - 3.81, 41.85, 0.2)
     silk_line(cx + 3.81, 41.35, cx + 3.81, 41.85, 0.2)
 
+# ---- rev B polarity / orientation marks (>= 1.0 mm text, 0.15+ mm stroke) ----
+def silk_poly(points, layer=pcbnew.F_SilkS):
+    s = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_POLY)
+    pts = pcbnew.VECTOR_VECTOR2I()
+    for xx, yy in points:
+        pts.append(pt(xx, yy))
+    s.SetPolyPoints(pts)
+    s.SetLayer(layer); s.SetWidth(mm(0.1)); s.SetFilled(True)
+    board.Add(s)
+
+
+def silk_dot(x, y, r=0.2, layer=pcbnew.F_SilkS):
+    s = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_CIRCLE)
+    s.SetCenter(pt(x, y)); s.SetEnd(pt(x + r, y))
+    s.SetLayer(layer); s.SetWidth(mm(0.1)); s.SetFilled(True)
+    board.Add(s)
+
+
+# WS2812B D1-D8: a 1.0 mm "1" straight above pad 1 (VDD, top-left corner),
+# between the LED body and its decoupling cap.
+for c in design.COMPONENTS:
+    if c["value"] == "WS2812B":
+        x1, y1 = pad_pos(c["ref"], "1")
+        silk("1", x1, 1.5, 1.0, thick=0.18)
+
+# D_FLY1: bold cathode bar just beyond pad 1 (K = BZ_HI side; the diode's
+# stock silk bar is 0.12 mm and easy to miss in JLC's preview).
+kx, ky = pad_pos("D_FLY1", "1")
+silk_line(kx - 0.9, ky + 1.15, kx + 0.9, ky + 1.15, 0.3)
+
+# D9: bold cathode bar over pad 1 (K, net D9K) — the LED sits between SW1
+# and R8, so the mark goes above the cathode end rather than beside it
+kx, ky = pad_pos("D9", "1")
+silk_line(kx - 0.45, ky - 1.1, kx + 0.45, ky - 1.1, 0.25)
+
+# Q3 / Q4: pin-1 dot beside pad 1 (base / gate)
+for ref in ("Q3", "Q4"):
+    px, py = pad_pos(ref, "1")
+    silk_dot(px + 1.05, py - 0.75)
+
+# keep-alive group label (inside the antenna keepout strip: silk only)
+silk("KEEP-ALIVE", 67.5, 22.0, 1.0, thick=0.16)
+
 # back silk
-silk("HITSCAN v2b  rev1.0  2026", 39, 25, 1.5, layer=pcbnew.B_SilkS)
+silk("HITSCAN v2b  rev B  2026-08", 39, 25, 1.5, layer=pcbnew.B_SilkS)
 silk("MAY THE ODDS BE EVER IN YOUR FAVOR", 39, 30, 1.0, layer=pcbnew.B_SilkS)
 
 pcbnew.SaveBoard(BOARD_PATH, board)
