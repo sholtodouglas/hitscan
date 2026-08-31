@@ -293,16 +293,6 @@ for cx, lbl in [(10.0, "22R LIMIT"), (21.51, "100R SENSE"),
     silk_line(cx + 3.81, 41.35, cx + 3.81, 41.85, 0.2)
 
 # ---- rev B polarity / orientation marks (>= 1.0 mm text, 0.15+ mm stroke) ----
-def silk_poly(points, layer=pcbnew.F_SilkS):
-    s = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_POLY)
-    pts = pcbnew.VECTOR_VECTOR2I()
-    for xx, yy in points:
-        pts.append(pt(xx, yy))
-    s.SetPolyPoints(pts)
-    s.SetLayer(layer); s.SetWidth(mm(0.1)); s.SetFilled(True)
-    board.Add(s)
-
-
 def silk_dot(x, y, r=0.2, layer=pcbnew.F_SilkS):
     s = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_CIRCLE)
     s.SetCenter(pt(x, y)); s.SetEnd(pt(x + r, y))
@@ -317,15 +307,20 @@ for c in design.COMPONENTS:
         x1, y1 = pad_pos(c["ref"], "1")
         silk("1", x1, 1.5, 1.0, thick=0.18)
 
-# D_FLY1: bold cathode bar just beyond pad 1 (K = BZ_HI side; the diode's
-# stock silk bar is 0.12 mm and easy to miss in JLC's preview).
-kx, ky = pad_pos("D_FLY1", "1")
-silk_line(kx - 0.9, ky + 1.15, kx + 0.9, ky + 1.15, 0.3)
+def pad_bbox(ref, name):
+    bb = board.FindFootprintByReference(ref).FindPadByNumber(name).GetBoundingBox()
+    return tuple(pcbnew.ToMM(v) for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom()))
 
-# D9: bold cathode bar over pad 1 (K, net D9K) — the LED sits between SW1
+
+# D_FLY1: bold cathode bar just below pad 1 (K = BZ_HI side; the diode's
+# stock silk bar is 0.12 mm and easy to miss in JLC's preview).
+l, t, r, b = pad_bbox("D_FLY1", "1")
+silk_line(l - 0.3, b + 0.7, r + 0.3, b + 0.7, 0.3)
+
+# D9: bold cathode bar above pad 1 (K, net D9K) — the LED sits between SW1
 # and R8, so the mark goes above the cathode end rather than beside it
-kx, ky = pad_pos("D9", "1")
-silk_line(kx - 0.45, ky - 1.1, kx + 0.45, ky - 1.1, 0.25)
+l, t, r, b = pad_bbox("D9", "1")
+silk_line(l, t - 0.6, r, t - 0.6, 0.25)
 
 # Q3 / Q4: pin-1 dot beside pad 1 (base / gate)
 for ref in ("Q3", "Q4"):

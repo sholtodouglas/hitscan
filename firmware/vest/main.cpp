@@ -81,20 +81,14 @@ constexpr int   ONBOARD_LED   = 2;
 #ifndef KEEPALIVE_PERIOD_MS
 #define KEEPALIVE_PERIOD_MS 8000
 #endif
-static void serviceKeepAlive() {
-#if KEEPALIVE_ON_MS > 0
-  static uint32_t periodStart = 0;
-  static bool on = false;
-  uint32_t now = millis();
-  if (now - periodStart >= (uint32_t)KEEPALIVE_PERIOD_MS) {
-    periodStart = now;
-    on = true;
-    digitalWrite(KEEPALIVE_PIN, HIGH);
-  } else if (on && now - periodStart >= (uint32_t)KEEPALIVE_ON_MS) {
-    on = false;
-    digitalWrite(KEEPALIVE_PIN, LOW);
-  }
 #endif
+#if defined(KEEPALIVE_PIN) && KEEPALIVE_ON_MS > 0
+#define KEEPALIVE_PULSES 1
+static void serviceKeepAlive() {
+  static uint32_t periodStart = 0;
+  uint32_t now = millis();
+  if (now - periodStart >= (uint32_t)KEEPALIVE_PERIOD_MS) periodStart = now;
+  digitalWrite(KEEPALIVE_PIN, now - periodStart < (uint32_t)KEEPALIVE_ON_MS ? HIGH : LOW);
 }
 #endif
 
@@ -279,7 +273,7 @@ void setup() {
 }
 
 void loop() {
-#ifdef KEEPALIVE_PIN
+#ifdef KEEPALIVE_PULSES
   serviceKeepAlive();
 #endif
 #if CALIBRATION

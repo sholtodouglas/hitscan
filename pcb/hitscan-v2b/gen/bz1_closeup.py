@@ -7,7 +7,7 @@ mechanical pads, tracks entering pads 1 and 2 only.
 
 Run with the questing python: /opt/q/run python3.13 gen/bz1_closeup.py
 """
-import os, sys
+import functools, itertools, os, sys
 
 sys.path.insert(0, "/opt/q/usr/lib/python3/dist-packages")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -29,6 +29,7 @@ def P(x, y):
     return ((x - X0) * SC, (y - Y0) * SC)
 
 
+@functools.lru_cache(maxsize=None)
 def font(sz):
     for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
               "/opt/q/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
@@ -86,37 +87,37 @@ def draw_shape(s):
         d.polygon(pts, fill=(255, 255, 255) if s.IsFilled() else None, outline=(255, 255, 255))
 
 
-for s in board.GetDrawings():
-    if s.GetClass() == "PCB_SHAPE":
-        draw_shape(s)
-    elif s.GetClass() == "PCB_TEXT" and s.GetLayer() == pcbnew.F_SilkS:
-        bb = s.GetBoundingBox()
-        d.text(P(T(bb.GetLeft()), T(bb.GetTop())), s.GetText(), fill=(255, 255, 255),
-               font=font(int(T(s.GetTextSize().y) * SC * 0.9)))
-for fp in board.GetFootprints():
-    for s in fp.GraphicalItems():
-        if s.GetClass() == "PCB_SHAPE":
-            draw_shape(s)
-        elif s.GetClass() == "PCB_TEXT" and s.GetLayer() == pcbnew.F_SilkS and s.IsVisible():
-            bb = s.GetBoundingBox()
-            d.text(P(T(bb.GetLeft()), T(bb.GetTop())), s.GetText(), fill=(255, 255, 255),
-                   font=font(int(T(s.GetTextSize().y) * SC * 0.9)))
-    r = fp.Reference()
-    if r.IsVisible() and r.GetLayer() == pcbnew.F_SilkS:
-        bb = r.GetBoundingBox()
-        if X0 < T(bb.GetLeft()) < X1 and Y0 < T(bb.GetTop()) < Y1:
-            d.text(P(T(bb.GetLeft()), T(bb.GetTop())), r.GetText(), fill=(255, 255, 255),
-                   font=font(int(T(r.GetTextSize().y) * SC * 0.9)))
+def draw_text(t):
+    bb = t.GetBoundingBox()
+    d.text(P(T(bb.GetLeft()), T(bb.GetTop())), t.GetText(), fill=(255, 255, 255),
+           font=font(int(T(t.GetTextSize().y) * SC * 0.9)))
 
-# legend
+
+fps = list(board.GetFootprints())
+for item in itertools.chain(board.GetDrawings(),
+                            *(fp.GraphicalItems() for fp in fps),
+                            (fp.Reference() for fp in fps)):
+    if item.GetLayer() != pcbnew.F_SilkS:
+        continue
+    if item.GetClass() == "PCB_SHAPE":
+        draw_shape(item)
+    elif item.GetClass() in ("PCB_TEXT", "PCB_FIELD") and item.IsVisible():
+        draw_text(item)
+
+# legend (geometry read from the placed footprint, not restated by hand)
 bz = board.FindFootprintByReference("BZ1")
 pos = bz.GetPosition()
+bz_pads = list(bz.Pads())
+pad_sz = bz_pads[0].GetSize()
+pad_off = max(abs(T(p.GetPosition().x) - T(pos.x)) for p in bz_pads)
+pad_right = max(T(p.GetBoundingBox().GetRight()) for p in bz_pads)
 d.text(P(60.3, 27.1), f"BZ1 centre ({T(pos.x):.1f}, {T(pos.y):.1f}) rot {bz.GetOrientationDegrees():.0f}  "
-       f"| pads 2.4x2.4 at +/-3.6 | red = F.Cu, blue = B.Cu", fill=(255, 255, 255), font=font(16))
+       f"| pads {T(pad_sz.x):.1f}x{T(pad_sz.y):.1f} at +/-{pad_off:.1f} | red = F.Cu, blue = B.Cu",
+       fill=(255, 255, 255), font=font(16))
 d.text(P(60.3, 27.8), "pad 1 (+) = BZ_HI (3V3 via R13), pad 2 = BZ_DRV (Q3 collector), pads 3/4 = mechanical only",
        fill=(255, 255, 255), font=font(16))
 d.text(P(60.3, 28.5), f"board edge x = {design.BOARD_W:.0f} mm -> pad 3/4 edge clearance "
-       f"{design.BOARD_W - (T(pos.x) + 3.6 + 1.2):.2f} mm", fill=(255, 255, 255), font=font(16))
+       f"{design.BOARD_W - pad_right:.2f} mm", fill=(255, 255, 255), font=font(16))
 out = os.path.join(PRJ, "renders", "bz1-closeup.png")
 im.save(out)
 print("wrote", out, im.size)

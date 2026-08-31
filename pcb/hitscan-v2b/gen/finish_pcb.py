@@ -145,6 +145,12 @@ def fix_track(net, x1, y1, x2, y2, width=0.5, layer=F):
     board.Add(t)
 
 
+def fix_path(net, pts, width=0.5, layer=F):
+    """Chain fix_track along consecutive (x, y) waypoints."""
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        fix_track(net, x1, y1, x2, y2, width, layer)
+
+
 def fix_via(net, x, y):
     v = pcbnew.PCB_VIA(board)
     v.SetPosition(pt(x, y))
@@ -258,27 +264,22 @@ fix_track("Q3B", r15_2[0], r15_2[1], 66.325, 43.009, 0.3)
 # D1) down B.Cu to R16.1; R16.2 (drain) straight to Q4.3; gate node between
 # Q4.1, R18.1 and R17.1; KEEPALIVE from J5 position 18 along B.Cu below the
 # group (y=20.8, above the antenna keepout) and up the right margin to R17.2.
-r16_1 = pad_xy("R16", "1"); r16_2 = pad_xy("R16", "2")
-q4_1, q4_2, q4_3 = pad_xy("Q4", "1"), pad_xy("Q4", "2"), pad_xy("Q4", "3")
+r16_1, r16_2 = pad_xy("R16", "1"), pad_xy("R16", "2")
+q4_1, q4_3 = pad_xy("Q4", "1"), pad_xy("Q4", "3")
 r17_1, r17_2 = pad_xy("R17", "1"), pad_xy("R17", "2")
 r18_1 = pad_xy("R18", "1")
 j5_35, j5_36 = pad_xy("J5", "35"), pad_xy("J5", "36")
+v5_bend = 14.0 + (r16_1[0] - 63.2)          # 45-degree jog onto R16.1's column
 fix_via("+5V", 63.2, 2.12)
-fix_track("+5V", 63.2, 2.12, 63.2, 14.0, layer=B)
-fix_track("+5V", 63.2, 14.0, r16_1[0], 14.0 + (r16_1[0] - 63.2), layer=B)
-fix_track("+5V", r16_1[0], 14.0 + (r16_1[0] - 63.2), r16_1[0], 16.9, layer=B)
+fix_path("+5V", [(63.2, 2.12), (63.2, 14.0), (r16_1[0], v5_bend), (r16_1[0], 16.9)], layer=B)
 fix_via("+5V", r16_1[0], 16.9)
 fix_track("+5V", r16_1[0], 16.9, r16_1[0], r16_1[1])
 fix_track("KA_DRAIN", q4_3[0], q4_3[1], r16_2[0], q4_3[1])
-fix_track("KA_GATE", q4_1[0], q4_1[1], q4_1[0], r18_1[1], 0.25)
-fix_track("KA_GATE", q4_1[0], r18_1[1], r18_1[0], r18_1[1], 0.25)
-fix_track("KA_GATE", r17_1[0], r17_1[1], r17_1[0], 12.7, 0.25)
-fix_track("KA_GATE", r17_1[0], 12.7, r18_1[0], 12.7 + (r18_1[0] - r17_1[0]), 0.25)
-fix_track("KA_GATE", r18_1[0], 12.7 + (r18_1[0] - r17_1[0]), r18_1[0], r18_1[1], 0.25)
+fix_path("KA_GATE", [q4_1, (q4_1[0], r18_1[1]), r18_1], 0.25)
+gate_bend = 12.7 + (r18_1[0] - r17_1[0])    # 45-degree jog onto R18.1's column
+fix_path("KA_GATE", [r17_1, (r17_1[0], 12.7), (r18_1[0], gate_bend), r18_1], 0.25)
 fix_track("KEEPALIVE", j5_35[0], j5_35[1], j5_36[0], j5_36[1], 0.25)
-fix_track("KEEPALIVE", j5_36[0], j5_36[1], j5_36[0], 20.8, 0.25, layer=B)
-fix_track("KEEPALIVE", j5_36[0], 20.8, 76.8, 20.8, 0.25, layer=B)
-fix_track("KEEPALIVE", 76.8, 20.8, 76.8, r17_2[1], 0.25, layer=B)
+fix_path("KEEPALIVE", [j5_36, (j5_36[0], 20.8), (76.8, 20.8), (76.8, r17_2[1])], 0.25, layer=B)
 fix_via("KEEPALIVE", 76.8, r17_2[1])
 fix_track("KEEPALIVE", 76.8, r17_2[1], r17_2[0], r17_2[1], 0.25)
 

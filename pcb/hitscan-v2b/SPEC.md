@@ -263,8 +263,10 @@ breadboard, so calibration data carries over.
 Rev B keep-alive (§2.7): both v2 envs also define `KEEPALIVE_PIN=23`,
 `KEEPALIVE_ON_MS=0`, `KEEPALIVE_PERIOD_MS=8000`. With `KEEPALIVE_ON_MS=0`
 the pin is driven LOW in `setup()` and nothing else happens (load off). To
-enable, set e.g. `-D KEEPALIVE_ON_MS=300` (a 300 ms / ~106 mA pulse every
-8 s) on the env's `build_flags` and reflash. The loop is non-blocking
+enable, change `-DKEEPALIVE_ON_MS=0` to e.g. `-DKEEPALIVE_ON_MS=300` in
+`[v2_base]` of `platformio.ini` (a 300 ms / ~106 mA pulse every 8 s) and
+reflash (edit the value in place — appending a second `-D` redefines the
+macro with a warning). The loop is non-blocking
 (`millis()`-based, runs every `loop()` pass including calibration mode).
 The right on-time/period depends on the power bank: start at 300 ms / 8 s;
 if the bank still sleeps, lengthen the pulse (600 ms) or shorten the period
