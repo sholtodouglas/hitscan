@@ -1,5 +1,11 @@
 # Ordering Hitscan v2b from JLCPCB — click by click
 
+**Rev B (2026-08):** upload `fab/hitscan-v2b-revB-gerbers.zip`, `fab/bom.csv`,
+`fab/cpl.csv` and follow **`VERIFY-BEFORE-ORDERING.md`** for the tick-list
+of what each preview screen must show (it supersedes §4 below). The rev A
+files that JLC cancelled are kept under `fab/revA-as-ordered/` — do not
+upload those.
+
 v2b is the dev-board carrier: JLC assembles everything on the board, and your
 existing 38-pin ESP32 dev board plugs into two socket strips. You never open
 KiCad and you never solder. Total hands-on time: ~15 minutes on jlcpcb.com,
@@ -9,7 +15,7 @@ then 5 plug-in steps per board when the package arrives.
 
 1. Go to <https://jlcpcb.com> and log in (create a free account if needed).
 2. On the home page, click **"Add gerber file"** and upload
-   `fab/hitscan-v2b-gerbers.zip`.
+   `fab/hitscan-v2b-revB-gerbers.zip`.
 3. Wait for the preview to render. It should show a 78 × 58 mm rounded
    rectangle. Check the detected size says **78 x 58 mm**.
 
@@ -51,9 +57,9 @@ then 5 plug-in steps per board when the package arrives.
    Click **Process BOM & CPL**.
 5. Parts matching page: every line should auto-match by the **LCSC Part #**
    column. Check:
-   - All **19** lines matched, none "shortfall". If a part is out of stock,
+   - All **23** lines matched, none "shortfall". If a part is out of stock,
      acceptable substitutes are listed in `NOTES.md` under
-     "Parts / BOM notes".
+     "Parts / BOM notes" (rev A) and the rev B "Stock" table.
    - `H1–H4` (mounting holes) are intentionally absent (not assembled).
    - THT parts (J1/J2/J6 screw terminals, J4/J5 dev-board sockets, and the
      4 resistor sockets XRLIM1/2, XRS1/2) show as
@@ -65,8 +71,10 @@ then 5 plug-in steps per board when the package arrives.
 
 ## 4. Placement preview — the one screen you must eyeball
 
-On the **component placement preview**, compare against
-`renders/top.png` in this folder:
+Rev B: use the checklist in `VERIFY-BEFORE-ORDERING.md` §3 (it adds the
+silk marks, the four-pad buzzer and the keep-alive parts). The rev A notes
+below are kept for reference. On the **component placement preview**,
+compare against `renders/top.png` in this folder:
 
 1. **J4/J5 (dev-board sockets)**: two long socket strips, J5 (2×20) toward
    the top edge, J4 (1×19) below it, pin-1 (square pad) ends both at the
@@ -81,9 +89,11 @@ On the **component placement preview**, compare against
    180° in the preview if the openings face the dev-board sockets.
 4. **U5/Q3/D_ESD1/D_ESD2 (SOT parts)**: pin 1 as in the render; JLC
    sometimes rotates SOT-23 by 180°.
-5. **BZ1 (buzzer)**: its two pads sit on the LEFT side of the part body —
-   confirm the part outline covers the pads (this footprint came from a
-   community source; see NOTES.md).
+5. **BZ1 (buzzer)**: rev B — FOUR pads, two on the left edge (coil, "+"
+   at the top-left one) and two on the right edge (mechanical tabs); the
+   part image must cover all four (see `renders/bz1-closeup.png`).
+6. **Q4 (keep-alive MOSFET, right of J5's end)**: pin 1 at the silk dot,
+   same convention as Q3.
 
 Fix anything with the rotate buttons in the preview — this is normal JLC
 workflow and takes a minute.
@@ -100,10 +110,10 @@ workflow and takes a minute.
 |---|---|---|
 | PCB (2-layer, 78×58, black) | ~$10 | ~$30 |
 | Assembly setup + stencil | ~$15 | ~$15 |
-| Extended-part feeder fees (8 lines × $3, once per order) | ~$24 | ~$24 |
-| Parts (≈$2.5/board) | ~$13 | ~$75 |
-| SMT + THT labor | ~$18 | ~$80 |
-| **Total** | **≈ $80 (≈ $16/board)** | **≈ $225 (≈ $7.5/board)** |
+| Extended-part feeder fees (rev B: 10 lines × $3, once per order) | ~$30 | ~$30 |
+| Parts (≈$3.4/board) | ~$19 | ~$105 |
+| SMT + THT labor | ~$19 | ~$85 |
+| **Total** | **≈ $88 (≈ $17.5/board)** | **≈ $240 (≈ $8/board)** |
 
 ENIG instead of HASL adds ~$16/order. Shipping to AU/US is typically
 $15–30. Prices drift; treat this as ±30%. (v2b is cheaper than v2a because

@@ -49,3 +49,19 @@ the PyPI SCons wheel (needs a .piopm manifest), git-clone FastLED/MFRC522/
 Adafruit-PN532/Adafruit_BusIO into the scratch project's lib/ and drop
 lib_deps, and `pip install rich_click` for esptool. Details in
 pcb/hitscan-v2b/NOTES.md.
+
+## Rev B additions (pcb/hitscan-v2b/)
+
+- `gen/gen_fab.py` reads the finished board with pcbnew (no
+  `kicad-cli pcb export pos` step): THT parts at pad centroid, WS2812B +180°.
+  Diff `fab/bom.csv` / `fab/cpl.csv` against `fab/revA-as-ordered/` after
+  every regeneration — only BZ1 and the rev B parts may differ.
+- `gen/bz1_closeup.py` draws `renders/bz1-closeup.png` (PIL from the
+  questing python3-pil package).
+- The kiface files live in `/opt/q/usr/lib/kicad/`; symlink them into
+  `/opt/q/usr/lib/x86_64-linux-gnu/` and `ln -s /opt/q/usr/share/kicad
+  /usr/share/kicad` for the api schema.
+- The frozen `.ses` carries a placement section; `finish_pcb.py` re-applies
+  design.py placement after importing it.
+- JLC stock/basic-extended: jlcpcb.com/partdetail pages and the part-search
+  POST API answered from this container on 2026-08-31 (see NOTES.md rev B).

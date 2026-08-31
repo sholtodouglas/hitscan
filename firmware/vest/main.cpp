@@ -69,6 +69,35 @@ constexpr int   BUZZER_PIN    = 18;
 constexpr int   RESET_PIN     = 19;
 constexpr int   ONBOARD_LED   = 2;
 
+// ---------- power-bank keep-alive (v2b rev B carrier, SPEC.md 2.7) ----------
+// KEEPALIVE_PIN drives a MOSFET that puts ~106 mA (47R across 5V) on the
+// USB rail for KEEPALIVE_ON_MS every KEEPALIVE_PERIOD_MS so a power bank
+// that auto-sleeps under light load stays awake. KEEPALIVE_ON_MS=0 disables
+// the pulses (pin still driven LOW so the load is hard-off).
+#ifdef KEEPALIVE_PIN
+#ifndef KEEPALIVE_ON_MS
+#define KEEPALIVE_ON_MS 0
+#endif
+#ifndef KEEPALIVE_PERIOD_MS
+#define KEEPALIVE_PERIOD_MS 8000
+#endif
+static void serviceKeepAlive() {
+#if KEEPALIVE_ON_MS > 0
+  static uint32_t periodStart = 0;
+  static bool on = false;
+  uint32_t now = millis();
+  if (now - periodStart >= (uint32_t)KEEPALIVE_PERIOD_MS) {
+    periodStart = now;
+    on = true;
+    digitalWrite(KEEPALIVE_PIN, HIGH);
+  } else if (on && now - periodStart >= (uint32_t)KEEPALIVE_ON_MS) {
+    on = false;
+    digitalWrite(KEEPALIVE_PIN, LOW);
+  }
+#endif
+}
+#endif
+
 #if SENSOR_MODE == MODE_NFC || SENSOR_MODE == MODE_NFC_PN532
 #include <SPI.h>
 constexpr int NFC_SCK = 14, NFC_MISO = 27, NFC_MOSI = 13;
@@ -215,6 +244,10 @@ void setup() {
   analogReadResolution(12);
   pinMode(RESET_PIN, INPUT_PULLUP);
   pinMode(ONBOARD_LED, OUTPUT);
+#ifdef KEEPALIVE_PIN
+  pinMode(KEEPALIVE_PIN, OUTPUT);
+  digitalWrite(KEEPALIVE_PIN, LOW);
+#endif
 #if !BUZZER_PASSIVE
   pinMode(BUZZER_PIN, OUTPUT);
 #endif
@@ -246,6 +279,9 @@ void setup() {
 }
 
 void loop() {
+#ifdef KEEPALIVE_PIN
+  serviceKeepAlive();
+#endif
 #if CALIBRATION
   runCalibration();
   return;

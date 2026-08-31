@@ -93,8 +93,8 @@ out.append(f'''(kicad_sch
 \t(paper "A2")
 \t(title_block
 \t\t(title "Hitscan v2b — dev-board carrier")
-\t\t(date "2026-07-30")
-\t\t(rev "v2b.0")
+\t\t(date "2026-08-31")
+\t\t(rev "rev B")
 \t\t(company "hitscan")
 \t\t(comment 1 "Generated from pcb/hitscan-v2b/SPEC.md by gen/gen_sch.py")
 \t)''')
